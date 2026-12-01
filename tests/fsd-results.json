@@ -1,0 +1,8 @@
+{
+  "suite": "fsd-import-boundaries",
+  "sourceFiles": 26,
+  "internalImports": 44,
+  "slices": 7,
+  "passed": true,
+  "issues": []
+}

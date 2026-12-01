@@ -1,0 +1,61 @@
+{
+  "suite": "real-http-integration",
+  "baseUrl": "http://127.0.0.1:18081",
+  "passed": 13,
+  "failed": 0,
+  "skipped": 0,
+  "results": [
+    {
+      "name": "startup_default_schema_and_health",
+      "status": "passed"
+    },
+    {
+      "name": "independent_client_instances",
+      "status": "passed"
+    },
+    {
+      "name": "illegal_events_and_successful_self_loop",
+      "status": "passed"
+    },
+    {
+      "name": "json_publication_version_pinning_and_manual_restart",
+      "status": "passed"
+    },
+    {
+      "name": "invalid_schema_publications_are_atomic",
+      "status": "passed"
+    },
+    {
+      "name": "txt_upload_bom_crlf_and_target_only_state",
+      "status": "passed"
+    },
+    {
+      "name": "malformed_requests_and_missing_instance",
+      "status": "passed"
+    },
+    {
+      "name": "schema_source_size_limit",
+      "status": "passed"
+    },
+    {
+      "name": "parallel_events_one_instance",
+      "status": "passed"
+    },
+    {
+      "name": "parallel_independent_clients",
+      "status": "passed"
+    },
+    {
+      "name": "concurrent_publication_and_instance_creation",
+      "status": "passed"
+    },
+    {
+      "name": "concurrent_restart_and_events",
+      "status": "passed"
+    },
+    {
+      "name": "restore_original_schema",
+      "status": "passed"
+    }
+  ]
+}

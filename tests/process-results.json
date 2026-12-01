@@ -1,0 +1,10 @@
+{
+  "passed": 4,
+  "failed": 0,
+  "checks": [
+    "Production frontend + API + successful healthcheck",
+    "Graceful SIGTERM",
+    "Healthcheck detects stopped server",
+    "Restart clears schemas and instances; built-in state 1 restored"
+  ]
+}

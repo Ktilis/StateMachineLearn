@@ -1,0 +1,15 @@
+.git
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+**/*.tsbuildinfo
+bin
+artifacts
+test-results
+playwright-report
+.env
+tests
+docs
+README.md
+TESTING.md

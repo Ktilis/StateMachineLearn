@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-12-01T15:03:21.421Z",
+  "baseURL": "http://127.0.0.1:18080",
+  "browser": "Chromium",
+  "passed": 11,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "Initial page, built-in editor text, one process per client, complete state table",
+      "status": "passed",
+      "durationMs": 1899
+    },
+    {
+      "name": "Legal transition, successful self-loop, client isolation and Illegal",
+      "status": "passed",
+      "durationMs": 238
+    },
+    {
+      "name": "Browser refresh preserves instance, state and revision",
+      "status": "passed",
+      "durationMs": 88
+    },
+    {
+      "name": "TXT loads into editor without publishing; publishing pins existing clients",
+      "status": "passed",
+      "durationMs": 119
+    },
+    {
+      "name": "New client gets latest schema; manual restart replaces only its own process",
+      "status": "passed",
+      "durationMs": 295
+    },
+    {
+      "name": "Invalid schema reports line and keeps both server version and draft",
+      "status": "passed",
+      "durationMs": 1380
+    },
+    {
+      "name": "External publication never overwrites an unsaved editor draft",
+      "status": "passed",
+      "durationMs": 81
+    },
+    {
+      "name": "Network failure preserves process and allows retry without automatic event replay",
+      "status": "passed",
+      "durationMs": 152
+    },
+    {
+      "name": "Expired server process recovers on refresh and starts from state 1",
+      "status": "passed",
+      "durationMs": 50
+    },
+    {
+      "name": "Mobile layout, keyboard controls and reduced-motion default",
+      "status": "passed",
+      "durationMs": 1643
+    },
+    {
+      "name": "No uncaught JavaScript errors",
+      "status": "passed",
+      "durationMs": 2
+    }
+  ],
+  "pageErrors": []
+}

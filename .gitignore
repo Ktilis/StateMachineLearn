@@ -1,0 +1,13 @@
+web/node_modules/
+tests/node_modules/
+**/__pycache__/
+web/dist/
+web/coverage/
+web/.vite/
+*.tsbuildinfo
+bin/
+artifacts/
+test-results/
+playwright-report/
+.env
+.DS_Store

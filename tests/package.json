@@ -1,0 +1,7 @@
+{
+  "name": "state-machine-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node browser_e2e.mjs --start-server" },
+  "devDependencies": { "playwright": "1.62.1" }
+}

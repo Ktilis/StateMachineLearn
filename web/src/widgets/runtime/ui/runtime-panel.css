@@ -1,0 +1,140 @@
+.runtime-panel {
+  min-width: 0;
+}
+
+.runtime-summary,
+.runtime-summary dl,
+.runtime-summary dl > div,
+.runtime-actions {
+  display: flex;
+  align-items: baseline;
+}
+
+.runtime-summary {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .4rem 1rem;
+  margin-bottom: .9rem;
+}
+
+.runtime-summary dl {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: .35rem 1.5rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.runtime-summary dl > div {
+  min-width: 0;
+  max-width: 100%;
+  gap: .4rem;
+}
+
+.runtime-summary dl > div:first-child {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.runtime-summary dl > div + div {
+  color: var(--muted);
+}
+
+.runtime-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.runtime-actions {
+  gap: .3rem 1rem;
+  flex-wrap: wrap;
+}
+
+.runtime-link,
+.event-shortcuts button {
+  display: inline-block;
+  max-width: 100%;
+  padding: .15rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+
+.runtime-link,
+.event-shortcuts {
+  font-size: .875rem;
+}
+
+.runtime-link:hover:not(:disabled),
+.event-shortcuts button:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.event-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem;
+}
+
+.event-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.625rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+
+.event-field input::placeholder {
+  color: var(--muted);
+}
+
+.event-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .75rem;
+  max-height: 7rem;
+  overflow-y: auto;
+  margin: .45rem 0 0 -.1875rem;
+  padding: .1875rem;
+  color: var(--muted);
+}
+
+.event-shortcuts button {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.runtime-feedback:not(:empty),
+.runtime-update {
+  margin: .65rem 0;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+}
+
+.runtime-message strong {
+  margin-right: .4rem;
+}
+
+.runtime-feedback .runtime-link {
+  margin-inline-start: .4rem;
+}
+
+.runtime-connection {
+  display: grid;
+  justify-items: start;
+  gap: .6rem;
+}
