@@ -15,7 +15,7 @@ type EventResult = {
     instance: InstanceSnapshot;
 };
 
-// observer хранилище уведомляет всех подписчиков новым снимком.
+// observer хранилище уведомляет всех подписчиков новым снимком
 type InstanceObserver = (instance: InstanceSnapshot) => void;
 
 class InstanceStore {
@@ -60,7 +60,7 @@ const api = {
     },
 };
 
-// command каждый объект хранит действие и запускает его через execute().
+// command каждый объект хранит действие и запускает его через execute()
 type Command<Result> = { execute(): Promise<Result> };
 
 const createInstanceCommand: Command<InstanceSnapshot> = {
@@ -71,14 +71,14 @@ function createSendEventCommand(id: string, event: string): Command<EventResult>
     return { execute: () => api.sendEvent(id, event) };
 }
 
-// state поведение submit зависит от текущего объекта режима.
+// state поведение submit зависит от текущего объекта режима
 type FormState = {
     submit(controller: EventFormController, event: string): Promise<void>;
 };
 
 const blockedState: FormState = {
     async submit() {
-        // Пока нет процесса или идёт запрос, повторная отправка ничего не делает.
+        // пока нет процесса или идёт запрос, повторная отправка ничего не делает
     },
 };
 
