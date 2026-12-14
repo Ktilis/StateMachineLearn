@@ -1,0 +1,7 @@
+*
+!backend/
+!web/
+**/.env*
+**/node_modules/
+**/dist/
+**/*.exe
