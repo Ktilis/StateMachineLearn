@@ -26,18 +26,28 @@
 
 <hr>
 
-<p id="state"></p>
-<p id="schema-version-status"></p>
+<button id="add-instance" type="button">Добавить машину</button>
+<section id="instances" aria-label="Запущенные процессы"></section>
 
-<ul id="list"></ul>
-<form id="event-form">
-    <label for="event-input">Название события</label>
-    <input id="event-input" type="text">
-    <button type="submit">Отправить событие</button>
-</form>
+<template id="instance-template">
+    <article>
+        <h2 data-role="instance-title">Новый процесс</h2>
+        <p data-role="state"></p>
+        <p data-role="schema-version-status"></p>
 
-<p id="event-status" role="status"></p>
-<button id="restart" type="button">Перезапустить процесс</button>
+        <ul data-role="list"></ul>
+        <form data-role="event-form">
+            <label>
+                Название события
+                <input data-role="event-input" type="text">
+            </label>
+            <button type="submit">Отправить событие</button>
+        </form>
+
+        <p data-role="event-status" role="status"></p>
+        <button data-role="restart" type="button">Перезапустить процесс</button>
+    </article>
+</template>
 
 <script type="module" src="src/main.ts"></script>
 </body>
