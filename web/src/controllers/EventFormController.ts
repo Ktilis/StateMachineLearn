@@ -44,12 +44,16 @@ export class EventFormController {
         this.statusElement.textContent = "Отправляем событие...";
 
         try {
-            const command = createSendEventCommand(instance.id, event);
+            const command = createSendEventCommand(instance.id, event, instance.currentState);
             const result = await command.execute();
             this.store.setSnapshot(result.instance);
-            this.statusElement.textContent = result.status === "Illegal"
-                ? "Событие недоступно в этом состоянии."
-                : "Событие обработано!!!";
+            if (result.status === "Illegal") {
+                this.statusElement.textContent = result.instance.currentState !== instance.currentState
+                    ? "Состояние изменилось. Проверьте доступные события и повторите запрос."
+                    : "Событие недоступно в этом состоянии.";
+            } else {
+                this.statusElement.textContent = "Событие обработано!!!";
+            }
         } catch (error) {
             this.statusElement.textContent = "Не удалось отправить событие.";
             console.error(error);

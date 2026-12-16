@@ -59,14 +59,14 @@ func (m *Machine) Snapshot() Snapshot {
 	return m.snapshotLocked()
 }
 
-// Переход и создание снимка выполняются под одной блокировкой.
-func (m *Machine) Work(event string) EventResult {
+// Проверка состояния, переход и создание снимка выполняются под одной блокировкой.
+func (m *Machine) Work(event, currentState string) EventResult {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	event = strings.TrimSpace(event)
 	previous := m.currentState
 	status := "Illegal"
-	if target, ok := m.schema.states[m.currentState][event]; ok {
+	if target, ok := m.schema.states[previous][event]; currentState == previous && ok {
 		m.currentState = target
 		m.revision++
 		status = "ok"

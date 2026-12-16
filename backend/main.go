@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"log"
 	"net/http"
 	"time"
@@ -10,6 +11,9 @@ const defaultSchema = `1:login:2
 2:show:2
 2:logout:1`
 
+//go:embed index.html
+var indexHTML []byte
+
 func main() {
 	executor, err := NewExecutor(defaultSchema)
 	if err != nil {
@@ -17,7 +21,12 @@ func main() {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", routes(executor))
-	mux.Handle("/", http.FileServer(http.Dir("../web/dist")))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(indexHTML)
+	})
+	mux.Handle("GET /web/", http.StripPrefix("/web", http.FileServer(http.Dir("../web/dist"))))
+	mux.Handle("GET /web2/", http.StripPrefix("/web2", http.FileServer(http.Dir("../web2/dist"))))
 
 	server := &http.Server{
 		Addr: ":8080", Handler: mux,

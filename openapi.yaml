@@ -1,0 +1,610 @@
+openapi: 3.0.3
+info:
+  title: StateMachineLearn API
+  version: '2.0.0'
+  description: |
+    API позволяет публиковать схему переходов, создавать экземпляры конечного
+    автомата и отправлять им события.
+
+    Все клиенты используют общую опубликованную схему. При создании или
+    перезапуске экземпляр получает копию последней версии. Уже запущенные
+    экземпляры продолжают работать по своим копиям.
+
+    Сервер хранит данные в памяти. При перезапуске сервера все экземпляры
+    удаляются, а исходная схема восстанавливается с версией 1.
+
+    Аутентификация не требуется. Размер тела запроса ограничен 512 КиБ.
+servers:
+  - url: /
+    description: Сервер приложения
+  - url: http://localhost:10000
+    description: Локальный запуск через Docker Compose
+  - url: http://localhost:8080
+    description: Локальный запуск Go-сервера
+security: []
+tags:
+  - name: Health
+    description: Работоспособность API
+  - name: Schema
+    description: Публикация и получение общей схемы
+  - name: Instances
+    description: Управление экземплярами конечного автомата
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Проверить работоспособность API
+      responses:
+        '200':
+          description: Сервер доступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/schema:
+    get:
+      tags: [Schema]
+      operationId: getSchema
+      summary: Получить опубликованную схему
+      responses:
+        '200':
+          $ref: '#/components/responses/SchemaResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Schema]
+      operationId: publishSchema
+      summary: Опубликовать новую схему переходов
+      description: |
+        Передайте текст схемы в поле `source` JSON-объекта или загрузите файл
+        в поле `file` формы. В обоих случаях используйте UTF-8. Максимальный
+        размер текста схемы — 64 КиБ.
+
+        Каждая непустая строка задаёт один переход в формате
+        `исходное состояние:событие:целевое состояние`. Все три поля обязательны.
+        Для каждой пары состояния и события можно указать только один переход.
+        Схема должна содержать начальное состояние `"1"`. Состояние без
+        исходящих переходов достаточно указать как цель.
+
+        Сервер допускает BOM в начале текста, обрабатывает окончания строк
+        LF и CRLF, пропускает пустые строки и удаляет пробелы по краям полей.
+        Каждая успешная публикация увеличивает версию на единицу, даже если
+        текст схемы не изменился.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishSchemaRequest'
+            example:
+              source: |-
+                1:login:2
+                2:show:2
+                2:logout:1
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Текст схемы в UTF-8, не более 64 КиБ.
+      responses:
+        '200':
+          $ref: '#/components/responses/SchemaResponse'
+        '400':
+          description: Некорректный JSON, файл или текст схемы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                invalidSchema:
+                  value:
+                    code: INVALID_SCHEMA
+                    message: 'Строка 2: Ожидается формат источник:событие:цель'
+                    line: 2
+                invalidJson:
+                  value:
+                    code: INVALID_JSON
+                    message: Некорректный JSON запроса
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE — ожидается JSON или multipart/form-data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: UNSUPPORTED_MEDIA_TYPE
+                message: Ожидается JSON или multipart/form-data
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/instances:
+    post:
+      tags: [Instances]
+      operationId: createInstance
+      summary: Создать экземпляр автомата
+      description: |
+        Возвращает новый идентификатор и снимок экземпляра с начальным
+        состоянием `"1"` и счётчиком переходов `revision`, равным 0.
+        Тело запроса не требуется.
+      responses:
+        '201':
+          $ref: '#/components/responses/InstanceCreated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/instances/{id}:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    get:
+      tags: [Instances]
+      operationId: getInstance
+      summary: Получить снимок экземпляра
+      responses:
+        '200':
+          description: Текущее состояние, доступные переходы и схема экземпляра
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instance'
+        '404':
+          $ref: '#/components/responses/InstanceNotFound'
+        '410':
+          $ref: '#/components/responses/InstanceClosed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Instances]
+      operationId: deleteInstance
+      summary: Удалить экземпляр автомата
+      description: |
+        Удаляет активный или закрытый экземпляр. После удаления запросы
+        по его идентификатору возвращают HTTP 404.
+      responses:
+        '204':
+          description: Экземпляр удалён. Тело ответа отсутствует.
+        '404':
+          $ref: '#/components/responses/InstanceNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/instances/{id}/events:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    post:
+      tags: [Instances]
+      operationId: sendEvent
+      summary: Отправить событие экземпляру автомата
+      description: |
+        Передайте имя события и `currentState` из последнего снимка экземпляра.
+        Сервер сравнивает состояние с фактическим и выполняет переход в рамках
+        одной операции. Пробелы по краям имени события игнорируются.
+
+        Если состояния совпадают и событие разрешено, сервер возвращает
+        `ok` и увеличивает `revision` на единицу. Переход в то же состояние
+        тоже учитывается.
+
+        Если состояние устарело или событие недоступно, сервер возвращает
+        HTTP 422 со статусом `Illegal`. Состояние и `revision` сохраняются.
+        Используйте снимок из `instance`, чтобы обновить состояние и список
+        доступных событий перед следующим запросом.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEventRequest'
+            example:
+              event: login
+              currentState: '1'
+      responses:
+        '200':
+          description: Переход выполнен. В ответе передан обновлённый снимок экземпляра.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessfulEventResult'
+              examples:
+                login:
+                  $ref: '#/components/examples/LoginResult'
+        '400':
+          $ref: '#/components/responses/InvalidJson'
+        '404':
+          $ref: '#/components/responses/InstanceNotFound'
+        '410':
+          $ref: '#/components/responses/InstanceClosed'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE — ожидается application/json
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: UNSUPPORTED_MEDIA_TYPE
+                message: Ожидается application/json
+        '422':
+          description: |
+            Состояние не совпадает с текущим или событие недоступно.
+            При отсутствии любого из полей сервер также возвращает `Illegal`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IllegalEventResult'
+              examples:
+                staleState:
+                  $ref: '#/components/examples/StaleStateResult'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/instances/{id}/restart:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    post:
+      tags: [Instances]
+      operationId: restartInstance
+      summary: Перезапустить экземпляр на актуальной схеме
+      description: |
+        Закрывает прежний экземпляр и создаёт новый по последней версии схемы.
+        Новый экземпляр получает другой идентификатор, начальное состояние
+        `"1"` и нулевой счётчик переходов. Тело запроса не требуется.
+
+        По прежнему идентификатору можно только удалить закрытый экземпляр.
+        До удаления остальные операции с ним возвращают HTTP 410.
+      responses:
+        '201':
+          $ref: '#/components/responses/InstanceCreated'
+        '404':
+          $ref: '#/components/responses/InstanceNotFound'
+        '410':
+          $ref: '#/components/responses/InstanceClosed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  parameters:
+    InstanceId:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор экземпляра, полученный при создании или перезапуске.
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{32}$'
+      example: '0123456789abcdef0123456789abcdef'
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Transition:
+      type: object
+      required: [event, target]
+      properties:
+        event:
+          type: string
+          minLength: 1
+          example: login
+        target:
+          type: string
+          minLength: 1
+          example: '2'
+    State:
+      type: object
+      required: [id, transitions]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          example: '1'
+        transitions:
+          type: array
+          description: Переходы, отсортированные по имени события.
+          items:
+            $ref: '#/components/schemas/Transition'
+    Schema:
+      type: object
+      required: [version, initialState, source, states]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: Номер версии схемы. Первая версия имеет номер 1.
+          example: 1
+        initialState:
+          type: string
+          enum: ['1']
+        source:
+          type: string
+          description: Нормализованный исходный текст схемы.
+          example: |-
+            1:login:2
+            2:show:2
+            2:logout:1
+        states:
+          type: array
+          minItems: 1
+          description: Состояния, отсортированные лексикографически по идентификатору.
+          items:
+            $ref: '#/components/schemas/State'
+    Instance:
+      type: object
+      required: [id, schemaVersion, currentState, revision, schema, availableEvents]
+      properties:
+        id:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          example: '0123456789abcdef0123456789abcdef'
+        schemaVersion:
+          type: integer
+          minimum: 1
+          description: Версия схемы, по которой работает экземпляр.
+          example: 1
+        currentState:
+          type: string
+          minLength: 1
+          example: '1'
+        revision:
+          type: integer
+          minimum: 0
+          description: Число выполненных переходов с момента создания экземпляра.
+          example: 0
+        schema:
+          $ref: '#/components/schemas/Schema'
+        availableEvents:
+          type: array
+          description: Доступные переходы в порядке имён событий. Если переходов нет, массив пуст.
+          items:
+            $ref: '#/components/schemas/Transition'
+    PublishSchemaRequest:
+      type: object
+      required: [source]
+      properties:
+        source:
+          type: string
+          minLength: 1
+          description: Текст схемы в UTF-8, не более 64 КиБ.
+    SendEventRequest:
+      type: object
+      required: [event, currentState]
+      properties:
+        event:
+          type: string
+          description: Имя события, например `login`.
+          example: login
+        currentState:
+          type: string
+          description: Идентификатор состояния из последнего снимка. Значение должно точно совпадать с состоянием экземпляра.
+          example: '1'
+    EventResult:
+      type: object
+      required: [status, event, previousState, instance]
+      properties:
+        status:
+          type: string
+          enum: [ok, Illegal]
+        event:
+          type: string
+          description: Имя обработанного события после удаления внешних пробелов.
+          example: login
+        previousState:
+          type: string
+          description: Фактическое состояние экземпляра до обработки события.
+          example: '1'
+        instance:
+          $ref: '#/components/schemas/Instance'
+    SuccessfulEventResult:
+      allOf:
+        - $ref: '#/components/schemas/EventResult'
+        - type: object
+          properties:
+            status:
+              type: string
+              enum: [ok]
+    IllegalEventResult:
+      allOf:
+        - $ref: '#/components/schemas/EventResult'
+        - type: object
+          properties:
+            status:
+              type: string
+              enum: [Illegal]
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [INVALID_SCHEMA, INVALID_JSON, UNSUPPORTED_MEDIA_TYPE, INSTANCE_NOT_FOUND, INSTANCE_CLOSED, INTERNAL_ERROR, HTTP_ERROR]
+        message:
+          type: string
+        line:
+          type: integer
+          minimum: 1
+          description: Номер строки схемы. Присутствует только для ошибок в конкретной строке.
+  responses:
+    SchemaResponse:
+      description: Опубликованная схема
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Schema'
+          examples:
+            default:
+              $ref: '#/components/examples/DefaultSchema'
+    InstanceCreated:
+      description: Создан новый экземпляр автомата
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Instance'
+          examples:
+            initial:
+              $ref: '#/components/examples/InitialInstance'
+    BodyTooLarge:
+      description: Размер тела запроса превышает 512 КиБ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: HTTP_ERROR
+            message: Размер тела запроса превышает 512 КиБ
+    InvalidJson:
+      description: Ожидается JSON-объект со строковыми значениями полей
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: INVALID_JSON
+            message: Некорректный JSON запроса
+    InstanceNotFound:
+      description: INSTANCE_NOT_FOUND — экземпляр не существует или удалён
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: INSTANCE_NOT_FOUND
+            message: Экземпляр машины не найден
+    InstanceClosed:
+      description: INSTANCE_CLOSED — старый экземпляр закрыт при перезапуске
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: INSTANCE_CLOSED
+            message: Этот экземпляр машины закрыт. Перезагрузите подключение
+    InternalError:
+      description: INTERNAL_ERROR — внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: INTERNAL_ERROR
+            message: Внутренняя ошибка сервера
+  examples:
+    DefaultSchema:
+      summary: Схема по умолчанию
+      value:
+        version: 1
+        initialState: '1'
+        source: |-
+          1:login:2
+          2:show:2
+          2:logout:1
+        states:
+          - id: '1'
+            transitions:
+              - event: login
+                target: '2'
+          - id: '2'
+            transitions:
+              - event: logout
+                target: '1'
+              - event: show
+                target: '2'
+    InitialInstance:
+      summary: Экземпляр в начальном состоянии
+      value:
+        id: '0123456789abcdef0123456789abcdef'
+        schemaVersion: 1
+        currentState: '1'
+        revision: 0
+        schema:
+          version: 1
+          initialState: '1'
+          source: |-
+            1:login:2
+            2:show:2
+            2:logout:1
+          states:
+            - id: '1'
+              transitions:
+                - event: login
+                  target: '2'
+            - id: '2'
+              transitions:
+                - event: logout
+                  target: '1'
+                - event: show
+                  target: '2'
+        availableEvents:
+          - event: login
+            target: '2'
+    LoginResult:
+      summary: Переход из состояния «1» в состояние «2» по событию login
+      value:
+        status: ok
+        event: login
+        previousState: '1'
+        instance:
+          id: '0123456789abcdef0123456789abcdef'
+          schemaVersion: 1
+          currentState: '2'
+          revision: 1
+          schema:
+            version: 1
+            initialState: '1'
+            source: |-
+              1:login:2
+              2:show:2
+              2:logout:1
+            states:
+              - id: '1'
+                transitions:
+                  - event: login
+                    target: '2'
+              - id: '2'
+                transitions:
+                  - event: logout
+                    target: '1'
+                  - event: show
+                    target: '2'
+          availableEvents:
+            - event: logout
+              target: '1'
+            - event: show
+              target: '2'
+    StaleStateResult:
+      summary: Клиент отправил logout из состояния «1», когда автомат уже перешёл в «2»
+      value:
+        status: Illegal
+        event: logout
+        previousState: '2'
+        instance:
+          id: '0123456789abcdef0123456789abcdef'
+          schemaVersion: 1
+          currentState: '2'
+          revision: 1
+          schema:
+            version: 1
+            initialState: '1'
+            source: |-
+              1:login:2
+              2:show:2
+              2:logout:1
+            states:
+              - id: '1'
+                transitions:
+                  - event: login
+                    target: '2'
+              - id: '2'
+                transitions:
+                  - event: logout
+                    target: '1'
+                  - event: show
+                    target: '2'
+          availableEvents:
+            - event: logout
+              target: '1'
+            - event: show
+              target: '2'

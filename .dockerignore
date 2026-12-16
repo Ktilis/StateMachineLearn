@@ -1,6 +1,7 @@
 *
 !backend/
 !web/
+!web2/
 **/.env*
 **/node_modules/
 **/dist/

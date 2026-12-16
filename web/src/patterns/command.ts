@@ -8,8 +8,8 @@ export const createInstanceCommand: Command<InstanceSnapshot> = {
     execute: () => api.createInstance(),
 };
 
-function createSendEventCommand(id: string, event: string): Command<EventResult> {
-    return { execute: () => api.sendEvent(id, event) };
+function createSendEventCommand(id: string, event: string, currentState: string): Command<EventResult> {
+    return { execute: () => api.sendEvent(id, event, currentState) };
 }
 
 const getSchemaCommand: Command<SchemaSnapshot> = {
