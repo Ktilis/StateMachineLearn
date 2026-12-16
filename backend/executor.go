@@ -88,14 +88,14 @@ func (e *Executor) findLocked(id string) (*Machine, error) {
 	return machine, nil
 }
 
-func (e *Executor) Work(id, event string) (EventResult, error) {
+func (e *Executor) Work(id, event, currentState string) (EventResult, error) {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	machine, err := e.findLocked(id)
 	if err != nil {
 		return EventResult{}, err
 	}
-	return machine.Work(event), nil
+	return machine.Work(event, currentState), nil
 }
 
 func (e *Executor) Get(id string) (Snapshot, error) {

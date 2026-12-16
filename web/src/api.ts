@@ -9,11 +9,11 @@ export const api = {
         return response.json();
     },
 
-    async sendEvent(id: string, event: string): Promise<EventResult> {
+    async sendEvent(id: string, event: string, currentState: string): Promise<EventResult> {
         const response = await fetch(`/api/instances/${id}/events`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ event }),
+            body: JSON.stringify({ event, currentState }),
         });
         if (response.status !== 200 && response.status !== 422) {
             throw new Error(`Отправка события: HTTP ${response.status}`);

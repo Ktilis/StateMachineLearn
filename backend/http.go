@@ -48,7 +48,7 @@ func (a *API) publishSchema(w http.ResponseWriter, r *http.Request) {
 	var source string
 	switch mediaType(r) {
 	case "application/json":
-		if !decodeField(w, r, "source", &source) {
+		if !decodeFields(w, r, map[string]*string{"source": &source}) {
 			return
 		}
 	case "multipart/form-data":
@@ -92,11 +92,11 @@ func (a *API) event(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 415, "UNSUPPORTED_MEDIA_TYPE", "Ожидается application/json", 0)
 		return
 	}
-	var event string
-	if !decodeField(w, r, "event", &event) {
+	var event, currentState string
+	if !decodeFields(w, r, map[string]*string{"event": &event, "currentState": &currentState}) {
 		return
 	}
-	result, err := a.executor.Work(r.PathValue("id"), event)
+	result, err := a.executor.Work(r.PathValue("id"), event, currentState)
 	status := 200
 	if result.Status == "Illegal" {
 		status = 422
@@ -117,14 +117,15 @@ func (a *API) delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
-// Читаем JSON-объект. Отсутствующее поле event допустимо (пустое событие).
-func decodeField(w http.ResponseWriter, r *http.Request, key string, out *string) bool {
+// Отсутствующие поля остаются пустыми. Явный null и другие типы недопустимы.
+func decodeFields(w http.ResponseWriter, r *http.Request, fields map[string]*string) bool {
 	var object map[string]json.RawMessage
 	data, err := io.ReadAll(r.Body)
 	valid := err == nil && json.Unmarshal(data, &object) == nil && object != nil
-	if valid {
-		if raw, ok := object[key]; ok {
-			valid = !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) && json.Unmarshal(raw, out) == nil
+	for key, out := range fields {
+		if raw, ok := object[key]; ok && (bytes.Equal(raw, []byte("null")) || json.Unmarshal(raw, out) != nil) {
+			valid = false
+			break
 		}
 	}
 	if !valid {
