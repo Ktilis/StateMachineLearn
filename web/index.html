@@ -7,48 +7,28 @@
     <title>State Machine Learning</title>
 </head>
 <body>
-<h1>State Machine Learning</h1>
+    <h1>State Machine Learning</h1>
 
-<p id="schema-version"></p>
-<form id="schema-form">
-    <p>
-        <label for="schema-file">Файл схемы</label>
-        <input id="schema-file" type="file" accept=".txt,text/plain">
+    <p>ID процесса:
+        <span id="process-id"></span>
     </p>
-    <p>
-        <label for="schema-source">Текст схемы</label><br>
-        <textarea id="schema-source" rows="6" cols="40"></textarea>
+
+    <p>Версия схемы процесса:
+        <span id="process-schema-version"></span>
     </p>
-    <button id="schema-submit" type="submit">Загрузить схему</button>
-    <button id="schema-refresh" type="button">Обновить схему</button>
-</form>
-<p id="schema-status" role="status"></p>
 
-<hr>
+    <p id="id"></p> <!-- id состояния -->
 
-<button id="add-instance" type="button">Добавить машину</button>
-<section id="instances" aria-label="Запущенные процессы"></section>
+    <ul id="available-events"></ul> <!-- доступные события -->
 
-<template id="instance-template">
-    <article>
-        <h2 data-role="instance-title">Новый процесс</h2>
-        <p data-role="state"></p>
-        <p data-role="schema-version-status"></p>
+    <form>
+        <label>
+            <input type="text" id="event-input">
+        </label>
+        <button type="submit" id="event-submit">Отправить</button>
+    </form>
 
-        <ul data-role="list"></ul>
-        <form data-role="event-form">
-            <label>
-                Название события
-                <input data-role="event-input" type="text">
-            </label>
-            <button type="submit">Отправить событие</button>
-        </form>
-
-        <p data-role="event-status" role="status"></p>
-        <button data-role="restart" type="button">Перезапустить процесс</button>
-    </article>
-</template>
-
+    <p id="event-error"></p>
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>

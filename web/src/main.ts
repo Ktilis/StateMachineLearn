@@ -1,57 +1,108 @@
-import type { SchemaSnapshot } from "./types";
-import { SnapshotStore } from "./patterns/observer";
-import { SchemaFormController } from "./controllers/SchemaFormController";
-import { mountInstanceCard } from "./views/instanceCard";
+import {SendEventCommand} from "./command";
 
-const schemaVersion = document.getElementById("schema-version");
-const schemaForm = document.getElementById("schema-form");
-const schemaFile = document.querySelector<HTMLInputElement>("#schema-file");
-const schemaSource = document.querySelector<HTMLTextAreaElement>("#schema-source");
-const schemaStatus = document.getElementById("schema-status");
-const schemaSubmit = document.querySelector<HTMLButtonElement>("#schema-submit");
-const schemaRefresh = document.querySelector<HTMLButtonElement>("#schema-refresh");
-const instances = document.getElementById("instances");
-const instanceTemplate = document.querySelector<HTMLTemplateElement>("#instance-template");
-const addInstanceButton = document.querySelector<HTMLButtonElement>("#add-instance");
-
-if (!schemaVersion || !schemaForm || !schemaFile || !schemaSource || !schemaStatus ||
-    !schemaSubmit || !schemaRefresh || !instances || !instanceTemplate || !addInstanceButton) {
-    throw new Error("Проверь ID элементов в index.html.");
+const response = await fetch("/api/instances", {
+    method: "POST",
+})
+if (!response.ok) {
+    throw new Error(response.statusText);
 }
 
-const schemaStore = new SnapshotStore<SchemaSnapshot>();
+let data = await response.json();
 
-schemaStore.subscribe((schema) => {
-    schemaVersion.textContent = `Активная версия схемы: ${schema.version}.`;
-    schemaSource.value = schema.source;
-});
+const processId = document.getElementById("process-id");
+const SchemaVersion = document.getElementById("process-schema-version");
 
-const schemaController = new SchemaFormController(schemaStore, schemaStatus, schemaSource,
-    [schemaFile, schemaSource, schemaSubmit, schemaRefresh]);
+if (processId !== null) {
+    processId.textContent = data.id;
+}
+if (SchemaVersion !== null) {
+    SchemaVersion.textContent = String(data.schemaVersion);
+}
 
-schemaForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    void schemaController.publish();
-});
+console.log(data);
 
-schemaFile.addEventListener("change", () => {
-    const file = schemaFile.files?.[0];
-    if (file) {
-        void schemaController.readFile(file);
-        schemaFile.value = "";
+let stateID = data.currentState;
+
+const eventError = document.getElementById("event-error");
+
+const eventSubmit = document.getElementById("event-submit");
+
+async function sendEvent() {
+    const input = document.querySelector("#event-input");
+    if (input instanceof HTMLInputElement) {
+        let value = input.value;
+        const command = new SendEventCommand(data.id, value, stateID);
+        const eventResponse = await command.execute();
+        if (eventResponse.ok) {
+            const eventResult = await eventResponse.json();
+            if (currentState !== null) {
+                currentState.textContent = `Текущее состояние: ${eventResult.instance.currentState}`;
+                stateID = eventResult.instance.currentState;
+                renderEvents(eventResult.instance.availableEvents);
+            } if (eventError !== null ) {
+                eventError.textContent = ''
+            }
+        } else if (eventResponse.status === 422) {
+            if (eventError !== null) {
+                eventError.textContent = `Неверно. Сервер отклонил запрос.`
+            }
+        }
     }
-});
+}
 
-schemaRefresh.addEventListener("click", () => {
-    void schemaController.refresh();
-});
+type FormState = { submit(): Promise<void> }
 
-const addInstance = () => {
-    const restartButton = mountInstanceCard(instanceTemplate, instances, schemaStore);
-    schemaController.registerControl(restartButton);
-};
+const sendingState: FormState = {
+    async submit() {
 
-addInstanceButton.addEventListener("click", addInstance);
+    }
+}
 
-void schemaController.refresh();
-addInstance();
+const readyState: FormState = {
+    async submit() {
+        formState = sendingState;
+        try {
+            if (eventSubmit instanceof HTMLButtonElement){
+                eventSubmit.disabled = true;
+            }
+            await sendEvent();
+        }
+        finally{
+            if (eventSubmit instanceof HTMLButtonElement){
+                eventSubmit.disabled = false
+            }
+            formState = readyState;
+        }
+    }
+}
+
+let formState: FormState = readyState;
+
+const form = document.querySelector("form");
+
+if (form !== null) {
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        await formState.submit();
+    })
+}
+
+const list = document.querySelector("#available-events");
+
+const renderEvents = (events: { event: string, target: string }[]) => {
+    if (list !== null) {
+        list.replaceChildren();
+        for (const availableEvent of events) {
+            const item = document.createElement("li");
+            item.textContent = `${availableEvent.event} → ${availableEvent.target}`;
+            list.append(item);
+        }
+    }
+}
+
+renderEvents(data.availableEvents);
+
+const currentState = document.getElementById("id");
+if (currentState !== null) {
+    currentState.textContent = `Текущее состояние: ${data.currentState}`;
+}
