@@ -1,27 +1,29 @@
-// Observer: при замене снимка уведомляем все подписанные функции.
-import type { InstanceSnapshot } from "../types";
+// Observer: у каждой машины и у редактора свой снимок и свои подписчики.
+type Observer<T> = (snapshot: T | null) => void;
 
-type Observer = (instance: InstanceSnapshot | null) => void;
+export function createStore<T>() {
+  let current: T | null = null;
+  const observers: Observer<T>[] = [];
 
-export let currentInstance: InstanceSnapshot | null = null;
-const observers: Observer[] = [];
-
-export function subscribe(observer: Observer): void {
-  if (!observers.includes(observer)) {
-    observers.push(observer);
+  function subscribe(observer: Observer<T>): void {
+    if (!observers.includes(observer)) {
+      observers.push(observer);
+    }
   }
-}
 
-export function unsubscribe(observer: Observer): void {
-  const index = observers.indexOf(observer);
-  if (index !== -1) {
-    observers.splice(index, 1);
+  function unsubscribe(observer: Observer<T>): void {
+    const index = observers.indexOf(observer);
+    if (index !== -1) {
+      observers.splice(index, 1);
+    }
   }
-}
 
-export function setInstance(instance: InstanceSnapshot | null): void {
-  currentInstance = instance;
-  for (const observer of observers) {
-    observer(instance);
+  function setSnapshot(snapshot: T | null): void {
+    current = snapshot;
+    for (const observer of observers) {
+      observer(snapshot);
+    }
   }
+
+  return { subscribe, unsubscribe, setSnapshot, getSnapshot: () => current };
 }

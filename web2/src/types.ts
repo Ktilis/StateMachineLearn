@@ -22,3 +22,8 @@ export interface EventResult {
   previousState: string;
   instance: InstanceSnapshot;
 }
+
+export interface SchemaSnapshot {
+  version: number;
+  source: string;
+}

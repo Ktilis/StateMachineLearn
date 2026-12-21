@@ -1,26 +1,37 @@
-// Facade: три операции скрывают HTTP и обновляют общий снимок.
-import type { EventResult, InstanceSnapshot, SendEventRequest } from "../types";
-import { currentInstance, setInstance } from "./observer";
+// Facade: скрываем HTTP и проверяем ответы сервера.
+import type { EventResult, InstanceSnapshot, SchemaSnapshot, SendEventRequest } from "../types";
 
 const baseUrl = "/api/instances";
 
-export async function createProcess(): Promise<void> {
+export async function loadSchema(source?: string): Promise<SchemaSnapshot> {
+  const data = await request("/api/schema", source === undefined ? { method: "GET" } : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source })
+  });
+  if (!("version" in data) || typeof data.version !== "number" ||
+      !("source" in data) || typeof data.source !== "string") {
+    throw new Error("Сервер вернул некорректную схему.");
+  }
+  return { version: data.version, source: data.source };
+}
+
+export async function createProcess(): Promise<InstanceSnapshot> {
   const data = await request(baseUrl, { method: "POST" });
-  setInstance(readSnapshot(data));
+  return readSnapshot(data);
 }
 
-export async function syncProcess(): Promise<void> {
-  if (currentInstance === null) {
-    throw new Error("Сначала создайте процесс.");
-  }
-  const data = await request(`${baseUrl}/${currentInstance.id}`, { method: "GET" });
-  setInstance(readSnapshot(data));
+export async function restartProcess(id: string): Promise<InstanceSnapshot> {
+  const data = await request(`${baseUrl}/${id}/restart`, { method: "POST" });
+  return readSnapshot(data);
 }
 
-export async function sendEvent(eventName: string): Promise<EventResult> {
-  if (currentInstance === null) {
-    throw new Error("Сначала создайте процесс.");
-  }
+export async function syncProcess(id: string): Promise<InstanceSnapshot> {
+  const data = await request(`${baseUrl}/${id}`, { method: "GET" });
+  return readSnapshot(data);
+}
+
+export async function sendEvent(currentInstance: InstanceSnapshot, eventName: string): Promise<EventResult> {
   const body: SendEventRequest = {
     event: eventName,
     currentState: currentInstance.currentState
@@ -40,15 +51,10 @@ export async function sendEvent(eventName: string): Promise<EventResult> {
 
   // Даже при Illegal сервер сообщает актуальное состояние.
   const instance = readSnapshot(data.instance);
-  setInstance(instance);
-  if (data.status === "Illegal") {
-    if (body.currentState !== data.previousState) {
-      throw new Error("Illegal. Состояние изменилось на сервере. Проверьте обновлённые переходы.");
-    }
-    throw new Error("Illegal. Событие недоступно в текущем состоянии.");
-  }
   return { status: data.status, event: data.event, previousState: data.previousState, instance };
 }
+
+export class ProcessClosedError extends Error {}
 
 // Общая обработка сети, тайм-аута, чтения JSON и HTTP-ошибок.
 async function request(url: string, options: RequestInit): Promise<object> {
@@ -73,8 +79,7 @@ async function request(url: string, options: RequestInit): Promise<object> {
     return data;
   }
   if ("code" in data && (data.code === "INSTANCE_NOT_FOUND" || data.code === "INSTANCE_CLOSED")) {
-    setInstance(null);
-    throw new Error("Процесс не найден или закрыт. Создайте новый процесс.");
+    throw new ProcessClosedError("Процесс не найден или закрыт. Создайте новый процесс.");
   }
   if ("message" in data && typeof data.message === "string") {
     throw new Error(data.message);
