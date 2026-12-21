@@ -9,6 +9,14 @@
 <body>
     <h1>State Machine Learning</h1>
 
+    <p>ID процесса:
+        <span id="process-id"></span>
+    </p>
+
+    <p>Версия схемы процесса:
+        <span id="process-schema-version"></span>
+    </p>
+
     <p id="id"></p> <!-- id состояния -->
 
     <ul id="available-events"></ul> <!-- доступные события -->
@@ -17,8 +25,10 @@
         <label>
             <input type="text" id="event-input">
         </label>
-        <button type="submit">Отправить</button>
+        <button type="submit" id="event-submit">Отправить</button>
     </form>
+
+    <p id="event-error"></p>
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>
