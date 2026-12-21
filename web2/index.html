@@ -17,57 +17,82 @@
                     </svg>
                     Конечный автомат
                 </h1>
-                <div class="controls">
-                    <button type="button" id="create-instance">Создать процесс</button>
-                    <button type="button" id="sync-instance">Синхронизировать</button>
-                </div>
+                <button type="button" id="create-instance">Добавить машину</button>
             </div>
         </header>
 
-        <dl>
-            <div class="metric">
-                <dt>Текущее состояние</dt>
-                <dd id="current-state">—</dd>
-            </div>
-            <div class="metric">
-                <dt>Версия схемы</dt>
-                <dd id="schema-version">—</dd>
-            </div>
-            <div class="identifier">
-                <dt>ID процесса</dt>
-                <dd id="instance-id">—</dd>
-            </div>
-        </dl>
-
-        <section>
-            <h2>01 / Доступные переходы</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">Событие</th>
-                        <th scope="col">Целевое состояние</th>
-                    </tr>
-                </thead>
-                <tbody id="available-events"></tbody>
-            </table>
-        </section>
-
-        <section>
-            <h2>02 / Ручной ввод</h2>
-            <form class="controls" id="event-form">
-                <label class="prompt" for="event-input">
-                    <span aria-hidden="true">&gt;_</span>
-                    <input type="text" id="event-input" aria-label="Название события" placeholder="Введите название события" autocomplete="off">
-                </label>
-                <button type="submit" id="send-event">EXEC / Отправить</button>
+        <details>
+            <summary>Редактор схемы · <span id="active-version">—</span></summary>
+            <form id="schema-form">
+                <label for="schema-source">Состояние:событие:цель · один переход на строку</label>
+                <textarea id="schema-source" rows="6" spellcheck="false"></textarea>
+                <input type="file" id="schema-file" aria-label="Файл схемы" accept=".txt,text/plain">
+                <div class="controls">
+                    <button type="submit">Опубликовать</button>
+                    <button type="button" class="secondary" id="schema-refresh">Обновить с сервера</button>
+                </div>
+                <p class="result" id="schema-status" role="status"></p>
             </form>
-        </section>
+        </details>
 
-        <section class="console">
-            <h2 lang="en">System output</h2>
-            <p id="result" role="status">Создайте процесс, чтобы начать.</p>
-        </section>
+        <div id="instances"></div>
     </main>
+
+    <template id="instance-template">
+        <article>
+            <div class="toolbar">
+                <h2 class="machine-title"></h2>
+                <div class="controls">
+                    <button type="button" class="restart-instance">Перезапустить</button>
+                    <button type="button" class="secondary sync-instance">Синхронизировать</button>
+                </div>
+            </div>
+            <dl>
+                <div class="metric">
+                    <dt>Текущее состояние</dt>
+                    <dd class="current-state">—</dd>
+                </div>
+                <div class="metric">
+                    <dt>Версия схемы</dt>
+                    <dd class="schema-version">—</dd>
+                </div>
+                <div class="identifier">
+                    <dt>ID процесса</dt>
+                    <dd class="instance-id">—</dd>
+                </div>
+            </dl>
+            <p class="version-status"></p>
+
+            <section>
+                <h2>01 / Доступные переходы</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Событие</th>
+                            <th scope="col">Целевое состояние</th>
+                        </tr>
+                    </thead>
+                    <tbody class="available-events"></tbody>
+                </table>
+            </section>
+
+            <section>
+                <h2>02 / Ручной ввод</h2>
+                <form class="controls event-form">
+                    <label class="prompt">
+                        <span aria-hidden="true">&gt;_</span>
+                        <input type="text" class="event-input" aria-label="Название события" placeholder="Введите название события" autocomplete="off">
+                    </label>
+                    <button type="submit" class="send-event">EXEC / Отправить</button>
+                </form>
+            </section>
+
+            <section class="console">
+                <h2 lang="en">System output</h2>
+                <p class="result" role="status">Создайте процесс, чтобы начать.</p>
+            </section>
+        </article>
+    </template>
     <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
