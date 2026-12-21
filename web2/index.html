@@ -8,30 +8,39 @@
 <body>
     <main>
         <header>
-            <h1>Конечный автомат</h1>
-            <div class="controls">
-                <button type="button" id="create-instance">Создать процесс</button>
-                <button type="button" id="sync-instance">Синхронизировать</button>
+            <div class="title-bar" lang="en">■ STATE_MACHINE.EXE</div>
+            <div class="toolbar">
+                <h1>
+                    <svg aria-hidden="true" viewBox="0 0 24 22" fill="currentColor">
+                        <path fill-rule="evenodd" d="M0 0h24v17H0z M2 2v13h20V2z"/>
+                        <path d="M5 4h2v2h2v2h2v2H9v2H7v2H5v-2h2v-2h2V8H7V6H5zM12 11h6v2h-6zM9 17h6v3h5v2H4v-2h5z"/>
+                    </svg>
+                    Конечный автомат
+                </h1>
+                <div class="controls">
+                    <button type="button" id="create-instance">Создать процесс</button>
+                    <button type="button" id="sync-instance">Синхронизировать</button>
+                </div>
             </div>
         </header>
 
         <dl>
-            <div>
-                <dt>ID процесса</dt>
-                <dd id="instance-id">—</dd>
-            </div>
-            <div>
+            <div class="metric">
                 <dt>Текущее состояние</dt>
                 <dd id="current-state">—</dd>
             </div>
-            <div>
+            <div class="metric">
                 <dt>Версия схемы</dt>
                 <dd id="schema-version">—</dd>
+            </div>
+            <div class="identifier">
+                <dt>ID процесса</dt>
+                <dd id="instance-id">—</dd>
             </div>
         </dl>
 
         <section>
-            <h2>Доступные переходы</h2>
+            <h2>01 / Доступные переходы</h2>
             <table>
                 <thead>
                     <tr>
@@ -44,12 +53,18 @@
         </section>
 
         <section>
-            <h2>Отправка события</h2>
-            <label for="event-input">Название события</label>
+            <h2>02 / Ручной ввод</h2>
             <form class="controls" id="event-form">
-                <input type="text" id="event-input" placeholder="Например, login">
-                <button type="submit" id="send-event">Отправить</button>
+                <label class="prompt" for="event-input">
+                    <span aria-hidden="true">&gt;_</span>
+                    <input type="text" id="event-input" aria-label="Название события" placeholder="Введите название события" autocomplete="off">
+                </label>
+                <button type="submit" id="send-event">EXEC / Отправить</button>
             </form>
+        </section>
+
+        <section class="console">
+            <h2 lang="en">System output</h2>
             <p id="result" role="status">Создайте процесс, чтобы начать.</p>
         </section>
     </main>
