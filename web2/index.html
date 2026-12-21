@@ -1,11 +1,58 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Web2 (Kirill)</title>
+    <title>Конечный автомат</title>
 </head>
 <body>
-<h1>Something</h1>
+    <main>
+        <header>
+            <h1>Конечный автомат</h1>
+            <div class="controls">
+                <button type="button" id="create-instance">Создать процесс</button>
+                <button type="button" id="sync-instance">Синхронизировать</button>
+            </div>
+        </header>
+
+        <dl>
+            <div>
+                <dt>ID процесса</dt>
+                <dd id="instance-id">—</dd>
+            </div>
+            <div>
+                <dt>Текущее состояние</dt>
+                <dd id="current-state">—</dd>
+            </div>
+            <div>
+                <dt>Версия схемы</dt>
+                <dd id="schema-version">—</dd>
+            </div>
+        </dl>
+
+        <section>
+            <h2>Доступные переходы</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Событие</th>
+                        <th scope="col">Целевое состояние</th>
+                    </tr>
+                </thead>
+                <tbody id="available-events"></tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Отправка события</h2>
+            <label for="event-input">Название события</label>
+            <form class="controls" id="event-form">
+                <input type="text" id="event-input" placeholder="Например, login">
+                <button type="submit" id="send-event">Отправить</button>
+            </form>
+            <p id="result" role="status">Создайте процесс, чтобы начать.</p>
+        </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
