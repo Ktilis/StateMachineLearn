@@ -8,7 +8,26 @@
 </head>
 <body>
     <h1>State Machine Learning</h1>
+    <section>
+        <h3>Схема</h3>
+        <p>Активная версия:
+            <span id="active-schema-version">—</span>
+        </p>
 
+        <form id="schema-form">
+
+            <p>Файл схемы</p>
+            <input id="schema-file" type="file" accept=".txt,text/plain">
+
+            <p>Текст схемы</p>
+            <textarea id="schema-edit" rows="6" cols="40" required></textarea>
+
+            <button type="submit" id="schema-upload">Загрузить схему</button>
+            <button type="button" id="schema-update">Обновить схему</button>
+        </form>
+        <p id="schema-status" role="status"></p>
+    </section>
+    <br>
     <p>ID процесса:
         <span id="process-id"></span>
     </p>
@@ -29,6 +48,7 @@
     </form>
 
     <p id="event-error"></p>
+    <br>
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>
