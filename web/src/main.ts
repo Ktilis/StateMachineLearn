@@ -1,108 +1,138 @@
-import {SendEventCommand} from "./command";
+import { SendEventCommand } from "./command";
+import { schemaEditor } from "./schemaEditor";
 
-const response = await fetch("/api/instances", {
-    method: "POST",
-})
-if (!response.ok) {
-    throw new Error(response.statusText);
-}
+type Machine = {
+    id: string;
+    currentState: string;
+    schemaVersion: number;
+    availableEvents: { event: string; target: string }[];
+};
 
-let data = await response.json();
+type FormState = {
+    run(action: () => Promise<void>): Promise<void>;
+};
 
-const processId = document.getElementById("process-id");
-const SchemaVersion = document.getElementById("process-schema-version");
-
-if (processId !== null) {
-    processId.textContent = data.id;
-}
-if (SchemaVersion !== null) {
-    SchemaVersion.textContent = String(data.schemaVersion);
-}
-
-console.log(data);
-
-let stateID = data.currentState;
-
-const eventError = document.getElementById("event-error");
-
-const eventSubmit = document.getElementById("event-submit");
-
-async function sendEvent() {
-    const input = document.querySelector("#event-input");
-    if (input instanceof HTMLInputElement) {
-        let value = input.value;
-        const command = new SendEventCommand(data.id, value, stateID);
-        const eventResponse = await command.execute();
-        if (eventResponse.ok) {
-            const eventResult = await eventResponse.json();
-            if (currentState !== null) {
-                currentState.textContent = `Текущее состояние: ${eventResult.instance.currentState}`;
-                stateID = eventResult.instance.currentState;
-                renderEvents(eventResult.instance.availableEvents);
-            } if (eventError !== null ) {
-                eventError.textContent = ''
-            }
-        } else if (eventResponse.status === 422) {
-            if (eventError !== null) {
-                eventError.textContent = `Неверно. Сервер отклонил запрос.`
-            }
-        }
+async function requestMachine(url: string): Promise<Machine> {
+    const response = await fetch(url, { method: "POST" });
+    if (!response.ok) {
+        throw new Error(`Ошибка HTTP ${response.status}`);
     }
+    return response.json();
 }
 
-type FormState = { submit(): Promise<void> }
+function makeCard(template: HTMLTemplateElement, machine: Machine): DocumentFragment {
+    const card = template.content.cloneNode(true) as DocumentFragment;
+    const id = card.querySelector("[data-id]");
+    const state = card.querySelector("[data-state]");
+    const version = card.querySelector("[data-version]");
+    const status = card.querySelector("[data-status]");
+    const list = card.querySelector("ul");
+    const form = card.querySelector("form");
+    const input = card.querySelector("input");
+    const send = card.querySelector<HTMLButtonElement>("button[type='submit']");
+    const restart = card.querySelector<HTMLButtonElement>("button[data-restart]");
 
-const sendingState: FormState = {
-    async submit() {
-
+    if (!id || !state || !version || !status || !list || !form || !input || !send || !restart) {
+        throw new Error("Проверь HTML карточки.");
     }
-}
 
-const readyState: FormState = {
-    async submit() {
-        formState = sendingState;
-        try {
-            if (eventSubmit instanceof HTMLButtonElement){
-                eventSubmit.disabled = true;
-            }
-            await sendEvent();
-        }
-        finally{
-            if (eventSubmit instanceof HTMLButtonElement){
-                eventSubmit.disabled = false
-            }
-            formState = readyState;
-        }
-    }
-}
+    const render = () => {
+        id.textContent = machine.id;
+        state.textContent = machine.currentState;
+        version.textContent = String(machine.schemaVersion);
 
-let formState: FormState = readyState;
-
-const form = document.querySelector("form");
-
-if (form !== null) {
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        await formState.submit();
-    })
-}
-
-const list = document.querySelector("#available-events");
-
-const renderEvents = (events: { event: string, target: string }[]) => {
-    if (list !== null) {
         list.replaceChildren();
-        for (const availableEvent of events) {
+        for (const transition of machine.availableEvents) {
             const item = document.createElement("li");
-            item.textContent = `${availableEvent.event} → ${availableEvent.target}`;
+            item.textContent = `${transition.event} → ${transition.target}`;
             list.append(item);
         }
-    }
+    };
+
+    const sendingState: FormState = {
+        async run() {},
+    };
+
+    const readyState: FormState = {
+        async run(action) {
+            // Пока ждём ответ, повторная отправка или перезапуск пропускаются.
+            formState = sendingState;
+            send.disabled = true;
+            restart.disabled = true;
+
+            try {
+                await action();
+            } catch {
+                status.textContent = "Не удалось выполнить действие.";
+            } finally {
+                formState = readyState;
+                send.disabled = false;
+                restart.disabled = false;
+            }
+        },
+    };
+
+    let formState = readyState;
+
+    // Observer. Подписываюсь на отправку формы этой машины.
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        await formState.run(async () => {
+            // Передаю команде ID машины, введённое событие и текущее состояние.
+            const command = new SendEventCommand(machine.id, input.value, machine.currentState);
+            const response = await command.do();
+
+            if (!response.ok && response.status !== 422) {
+                throw new Error(`Ошибка HTTP ${response.status}`);
+            }
+
+            const result: { instance: Machine } = await response.json();
+            machine = result.instance;
+            render();
+
+            status.textContent = response.ok
+                ? "Событие принято."
+                : "Сервер отклонил событие.";
+        });
+    });
+
+    restart.addEventListener("click", async () => {
+        await formState.run(async () => {
+            machine = await requestMachine(`/api/instances/${machine.id}/restart`);
+            input.value = "";
+            render();
+            status.textContent = "Процесс перезапущен.";
+        });
+    });
+
+    render();
+    status.textContent = "Процесс готов.";
+    return card;
 }
 
-renderEvents(data.availableEvents);
+schemaEditor();
 
-const currentState = document.getElementById("id");
-if (currentState !== null) {
-    currentState.textContent = `Текущее состояние: ${data.currentState}`;
+const template = document.querySelector<HTMLTemplateElement>("template#machine-template");
+const machines = document.getElementById("machines");
+const addButton = document.querySelector<HTMLButtonElement>("button#add-machine");
+const machinesStatus = document.getElementById("machines-status");
+
+if (template && machines && addButton && machinesStatus) {
+    const addMachine = async () => {
+        addButton.disabled = true;
+        try {
+            const machine = await requestMachine("/api/instances");
+            machines.append(makeCard(template, machine));
+            machinesStatus.textContent = "";
+        } catch {
+            machinesStatus.textContent = "Не удалось создать машину.";
+        } finally {
+            addButton.disabled = false;
+        }
+    };
+
+    addButton.addEventListener("click", addMachine);
+    // Первую машину создаю сразу, остальные добавляются по кнопочке.
+    addMachine();
 }

@@ -8,27 +8,49 @@
 </head>
 <body>
     <h1>State Machine Learning</h1>
+    <section>
+        <h3>Схема</h3>
+        <p>Активная версия схемы:
+            <span id="active-schema-version">—</span>
+        </p>
 
-    <p>ID процесса:
-        <span id="process-id"></span>
-    </p>
+        <form id="schema-form">
 
-    <p>Версия схемы процесса:
-        <span id="process-schema-version"></span>
-    </p>
+            <p>Файл схемы</p>
+            <input id="schema-file" type="file" accept=".txt,text/plain">
 
-    <p id="id"></p> <!-- id состояния -->
+            <p>Текст схемы</p>
+            <textarea id="schema-edit" rows="6" cols="40" required></textarea>
 
-    <ul id="available-events"></ul> <!-- доступные события -->
+            <button type="submit" id="schema-upload">Загрузить схему</button>
+            <button type="button" id="schema-update">Обновить схему</button>
+        </form>
+        <p id="schema-status" role="status"></p>
+    </section>
+    <button type="button" id="add-machine">Добавить машину</button>
+    <p id="machines-status" role="status"></p>
+    <section id="machines"></section>
 
-    <form>
-        <label>
-            <input type="text" id="event-input">
-        </label>
-        <button type="submit" id="event-submit">Отправить</button>
-    </form>
+    <template id="machine-template">
+        <article>
+            <h3>ID процесса: <span data-id></span></h3>
+            <p>Версия схемы процесса: <span data-version></span></p>
+            <p>Текущее состояние: <span data-state></span></p> <!-- id состояния -->
 
-    <p id="event-error"></p>
+            <ul></ul> <!-- доступные события -->
+
+            <form>
+                <label>
+                    Название события
+                    <input type="text">
+                </label>
+                <button type="submit">Отправить</button>
+            </form>
+
+            <p data-status role="status"></p>
+            <button type="button" data-restart>Перезапустить процесс</button>
+        </article>
+    </template>
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>
