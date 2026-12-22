@@ -10,7 +10,7 @@
     <h1>State Machine Learning</h1>
     <section>
         <h3>Схема</h3>
-        <p>Активная версия:
+        <p>Активная версия схемы:
             <span id="active-schema-version">—</span>
         </p>
 
@@ -27,28 +27,30 @@
         </form>
         <p id="schema-status" role="status"></p>
     </section>
-    <br>
-    <p>ID процесса:
-        <span id="process-id"></span>
-    </p>
+    <button type="button" id="add-machine">Добавить машину</button>
+    <p id="machines-status" role="status"></p>
+    <section id="machines"></section>
 
-    <p>Версия схемы процесса:
-        <span id="process-schema-version"></span>
-    </p>
+    <template id="machine-template">
+        <article>
+            <h3>ID процесса: <span data-id></span></h3>
+            <p>Версия схемы процесса: <span data-version></span></p>
+            <p>Текущее состояние: <span data-state></span></p> <!-- id состояния -->
 
-    <p id="id"></p> <!-- id состояния -->
+            <ul></ul> <!-- доступные события -->
 
-    <ul id="available-events"></ul> <!-- доступные события -->
+            <form>
+                <label>
+                    Название события
+                    <input type="text">
+                </label>
+                <button type="submit">Отправить</button>
+            </form>
 
-    <form>
-        <label>
-            <input type="text" id="event-input">
-        </label>
-        <button type="submit" id="event-submit">Отправить</button>
-    </form>
-
-    <p id="event-error"></p>
-    <br>
+            <p data-status role="status"></p>
+            <button type="button" data-restart>Перезапустить процесс</button>
+        </article>
+    </template>
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>
