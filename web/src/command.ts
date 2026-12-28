@@ -9,7 +9,7 @@ export class SendEventCommand {
         this.currentState = currentState;
     }
 
-    execute(): Promise<Response>{
+    do(): Promise<Response>{
         return fetch(`/api/instances/${this.id}/events`, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
